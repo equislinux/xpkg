@@ -56,6 +56,9 @@ pub enum XpkgError {
     #[error("signing error: {0}")]
     SigningError(String),
 
+    #[error("kavrion package error: {0}")]
+    Kavrion(String),
+
     #[error("{0}")]
     Other(String),
 }

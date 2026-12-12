@@ -7,6 +7,7 @@ pub mod archive;
 pub mod builder;
 pub mod config;
 pub mod error;
+pub mod kavrion;
 pub mod lint;
 pub mod metadata;
 pub mod recipe;

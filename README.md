@@ -35,6 +35,7 @@ for installation with `xpm`. Think of it as the `makepkg` + `repo-add` +
 | **Linting** | Automated quality checks: dependencies, permissions, paths, metadata, ELF analysis |
 | **Repository tools** | Create and manage ALPM-compatible package databases for `xpm` |
 | **Source management** | HTTP download with retries, SHA-256/512 verification, Git clone, local cache |
+| **Kavrion packaging** | Native `kavrion-kernel` and KMA `kavrion-module-<name>` package builders |
 
 ## Quick Start
 
@@ -76,6 +77,9 @@ sudo xpm install hello-1.0.0-1-x86_64.xp
 | `xpkg srcinfo` | Generate .SRCINFO-style output from an XBUILD |
 | `xpkg repo-add <db> <pkg>` | Add a package to a repository database |
 | `xpkg repo-remove <db> <name>` | Remove a package from a repository database |
+| `xpkg kavrion kernel` | Build a `kavrion-kernel` package from kernel artifacts |
+| `xpkg kavrion module` | Build a `kavrion-module-<name>` package from a `.kmod` and TOML |
+| `xpkg kavrion inspect` | Validate and inspect a Kavrion kernel or module package |
 
 ### Global Flags
 
@@ -151,6 +155,7 @@ cxxflags = "-march=x86-64 -O2 -pipe"
 | [Installation Guide](docs/INSTALLATION.md) | Build from source, requirements, setup |
 | [Packaging Guide](docs/PACKAGING-GUIDE.md) | Step-by-step tutorial to create your first package |
 | [CLI Reference](docs/CLI.md) | Complete command and flag reference |
+| [Kavrion Packaging](docs/kavrion.md) | Kernel/module layouts, metadata schema and examples |
 | [XBUILD Specification](docs/XBUILD.md) | The TOML recipe format in detail |
 | [Source Management](docs/SOURCES.md) | Download, verify, extract, and cache sources |
 | [Package Signing](docs/SIGNING.md) | Key generation, signing, and verification |
@@ -176,6 +181,7 @@ xpkg/
 │           ├── metadata/     # .PKGINFO, .BUILDINFO, .MTREE, .INSTALL
 │           ├── archive/      # .xp archive creation + ELF stripping
 │           ├── lint/         # Linting framework + rules
+│           ├── kavrion/      # Kavrion kernel + KMA module packaging
 │           ├── signing/      # OpenPGP signing (sequoia-openpgp)
 │           └── repo/         # Repository database management
 ├── docs/                     # User documentation

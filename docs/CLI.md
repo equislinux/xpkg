@@ -341,6 +341,102 @@ xpkg repo-remove myrepo.db.tar.zst hello --sign
 
 ---
 
+## Kavrion Packages
+
+Build and inspect native Kavrion kernel (`kavrion-kernel`) and KMA module
+(`kavrion-module-<name>`) packages. See the [Kavrion packaging guide](kavrion.md)
+for the artifact layouts, metadata schema and validation rules.
+
+### `kavrion kernel` — Build the Kavrion Kernel Package
+
+Build a `kavrion-kernel` `.xp` from a directory containing `kernel.efi`,
+`initramfs.cpio` and optional metadata. Missing metadata files use documented
+defaults and are written into the package layout.
+
+```bash
+xpkg kavrion kernel --artifacts <DIR> --outdir <DIR> [OPTIONS]
+```
+
+| Flag | Short | Value | Description |
+|------|-------|-------|-------------|
+| `--artifacts` | — | `DIR` | Directory with `kernel.efi`, `initramfs.cpio`, optional `version`, `abi`, `arch`, `module-abi`, `pkgbase` |
+| `--outdir` | `-o` | `DIR` | Output directory for the built `.xp` package |
+| `--release` | — | `N` | Package release, `>= 1` (default: `1`) |
+| `--sign` | — | — | Sign the package (requires `sign_key` in config) |
+
+**Examples:**
+
+```bash
+xpkg kavrion kernel --artifacts artifacts --outdir out
+xpkg kavrion kernel --artifacts artifacts --outdir out --release 3
+xpkg kavrion kernel --artifacts artifacts --outdir out --sign
+```
+
+The package installs to `usr/lib/kavrion/kernel/<version>-kavrion/` and
+provides `linux`, `kavrion-kernel-abi=<abi>` and
+`kavrion-kernel=<version>-kavrion`. It conflicts with and replaces the listed
+Linux kernel packages.
+
+### `kavrion module` — Build a Kavrion Module Package
+
+Build a `kavrion-module-<name>` `.xp` from a `.kmod` and a schema 1 TOML
+metadata file. The `.kmod`/`.toml` stems must match the metadata `name`.
+
+```bash
+xpkg kavrion module --kmod <FILE> --meta <FILE> --outdir <DIR> [OPTIONS]
+```
+
+| Flag | Short | Value | Description |
+|------|-------|-------|-------------|
+| `--kmod` | — | `FILE` | KMA module artifact (`<name>.kmod`) |
+| `--meta` | — | `FILE` | Schema 1 metadata (`<name>.toml`) |
+| `--outdir` | `-o` | `DIR` | Output directory for the built `.xp` package |
+| `--sign` | — | — | Sign the package (requires `sign_key` in config) |
+
+**Examples:**
+
+```bash
+xpkg kavrion module --kmod virtio-net.kmod --meta virtio-net.toml --outdir out
+xpkg kavrion module --kmod virtio-net.kmod --meta virtio-net.toml --outdir out --sign
+```
+
+The package installs to
+`usr/lib/kavrion/modules/<kernel-release>/`, depends on
+`kavrion-kernel=<kernel-release>`, and provides
+`kavrion-module(<name>=<version>)`. TOML `depends` entries are mapped to
+`kavrion-module-<dependency>` package dependencies.
+
+### `kavrion inspect` — Validate a Kavrion Package
+
+Validate a `.xp` package against the Kavrion kernel or module layout and print
+its metadata, relations and artifacts.
+
+```bash
+xpkg kavrion inspect <PACKAGE> [OPTIONS]
+```
+
+| Argument | Description |
+|----------|-------------|
+| `PACKAGE` | Path to a `kavrion-kernel` or `kavrion-module-<name>` `.xp` archive |
+
+| Flag | Description |
+|------|-------------|
+| `--json` | Output the inspection report as JSON |
+
+**Examples:**
+
+```bash
+xpkg kavrion inspect out/kavrion-kernel-2.5.0-3-x86_64.xp
+xpkg kavrion inspect out/kavrion-kernel-2.5.0-3-x86_64.xp --json
+xpkg kavrion inspect out/kavrion-module-virtio-net-0.1.0-1-x86_64.xp
+```
+
+Inspection checks the fixed file layout, metadata consistency,
+provides/depends/conflicts/replaces and artifact sizes. It does not parse the
+`.kmod` ELF payload; the kernel loader remains authoritative for KMA.
+
+---
+
 ## Exit Codes
 
 | Code | Meaning |

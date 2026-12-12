@@ -65,6 +65,9 @@ pub enum Command {
 
     /// Prune old package versions from a repository directory.
     RepoPrune(RepoPruneArgs),
+
+    /// Build and inspect Kavrion kernel and KMA module packages.
+    Kavrion(KavrionArgs),
 }
 
 // ── Subcommand arguments ────────────────────────────────────────────────────
@@ -198,4 +201,78 @@ pub struct RepoRemoveArgs {
     /// Sign the database and history index after modification.
     #[arg(long)]
     pub sign: bool,
+}
+
+// ── Kavrion ─────────────────────────────────────────────────────────────────
+
+#[derive(Debug, clap::Args)]
+pub struct KavrionArgs {
+    #[command(subcommand)]
+    pub command: KavrionCommand,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum KavrionCommand {
+    /// Build the kavrion-kernel package from kernel artifacts.
+    Kernel(KavrionKernelArgs),
+
+    /// Build a kavrion-module-<name> package from a .kmod and TOML metadata.
+    Module(KavrionModuleArgs),
+
+    /// Validate and inspect a Kavrion kernel or module package.
+    Inspect(KavrionInspectArgs),
+}
+
+#[derive(Debug, clap::Args)]
+pub struct KavrionKernelArgs {
+    /// Directory containing kernel.efi, initramfs.cpio and optional metadata.
+    #[arg(long, value_name = "DIR", required = true)]
+    pub artifacts: PathBuf,
+
+    /// Output directory for the built .xp package.
+    #[arg(short = 'o', long, value_name = "DIR", required = true)]
+    pub outdir: PathBuf,
+
+    /// Package release number.
+    #[arg(
+        long,
+        value_name = "N",
+        default_value_t = 1,
+        value_parser = clap::value_parser!(u32).range(1..)
+    )]
+    pub release: u32,
+
+    /// Sign the package after building (requires sign_key in xpkg.conf).
+    #[arg(long)]
+    pub sign: bool,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct KavrionModuleArgs {
+    /// Path to the .kmod artifact (must be named <name>.kmod).
+    #[arg(long, value_name = "FILE", required = true)]
+    pub kmod: PathBuf,
+
+    /// Path to the schema 1 TOML metadata (must be named <name>.toml).
+    #[arg(long, value_name = "FILE", required = true)]
+    pub meta: PathBuf,
+
+    /// Output directory for the built .xp package.
+    #[arg(short = 'o', long, value_name = "DIR", required = true)]
+    pub outdir: PathBuf,
+
+    /// Sign the package after building (requires sign_key in xpkg.conf).
+    #[arg(long)]
+    pub sign: bool,
+}
+
+#[derive(Debug, clap::Args)]
+pub struct KavrionInspectArgs {
+    /// Path to the .xp package archive.
+    #[arg(required = true)]
+    pub package: PathBuf,
+
+    /// Output the inspection report as JSON.
+    #[arg(long)]
+    pub json: bool,
 }

@@ -59,6 +59,7 @@ fn main() -> Result<()> {
         Command::RepoAdd(args) => cmd_repo_add(&config, args),
         Command::RepoRemove(args) => cmd_repo_remove(&config, args),
         Command::RepoPrune(args) => cmd_repo_prune(&config, args),
+        Command::Kavrion(args) => cmd_kavrion(&config, args),
     }
 }
 
@@ -397,6 +398,167 @@ fn cmd_info(args: &cli::InfoArgs) -> Result<()> {
             println!("  {f}");
         }
     }
+
+    Ok(())
+}
+
+// ── Kavrion ─────────────────────────────────────────────────────────────────
+
+fn cmd_kavrion(config: &XpkgConfig, args: &cli::KavrionArgs) -> Result<()> {
+    match &args.command {
+        cli::KavrionCommand::Kernel(args) => cmd_kavrion_kernel(config, args),
+        cli::KavrionCommand::Module(args) => cmd_kavrion_module(config, args),
+        cli::KavrionCommand::Inspect(args) => cmd_kavrion_inspect(args),
+    }
+}
+
+fn cmd_kavrion_kernel(config: &XpkgConfig, args: &cli::KavrionKernelArgs) -> Result<()> {
+    use xpkg_core::kavrion::build_kernel_package;
+
+    tracing::info!(
+        artifacts = %args.artifacts.display(),
+        outdir = %args.outdir.display(),
+        release = args.release,
+        "building Kavrion kernel package"
+    );
+
+    let built = build_kernel_package(config, &args.artifacts, &args.outdir, args.release)
+        .with_context(|| "failed to build Kavrion kernel package")?;
+
+    println!(
+        "==> Built Kavrion kernel {}-{}",
+        built.version, built.release
+    );
+    println!("    Package: {}", built.output.archive_path.display());
+    println!("    Layout:  {}", built.layout);
+    println!(
+        "    Size:    {:.1} KiB",
+        built.output.archive_size as f64 / 1024.0
+    );
+
+    sign_package_if_requested(config, &built.output.archive_path, args.sign)?;
+    Ok(())
+}
+
+fn cmd_kavrion_module(config: &XpkgConfig, args: &cli::KavrionModuleArgs) -> Result<()> {
+    use xpkg_core::kavrion::build_module_package;
+
+    tracing::info!(
+        kmod = %args.kmod.display(),
+        meta = %args.meta.display(),
+        outdir = %args.outdir.display(),
+        "building Kavrion module package"
+    );
+
+    let built = build_module_package(config, &args.kmod, &args.meta, &args.outdir)
+        .with_context(|| "failed to build Kavrion module package")?;
+
+    println!(
+        "==> Built Kavrion module {}-{}",
+        built.version, built.release
+    );
+    println!("    Package: {}", built.output.archive_path.display());
+    println!("    Layout:  {}", built.layout);
+    println!(
+        "    Size:    {:.1} KiB",
+        built.output.archive_size as f64 / 1024.0
+    );
+
+    sign_package_if_requested(config, &built.output.archive_path, args.sign)?;
+    Ok(())
+}
+
+fn cmd_kavrion_inspect(args: &cli::KavrionInspectArgs) -> Result<()> {
+    use xpkg_core::kavrion::{inspect_package, KavrionInspection};
+
+    let report = inspect_package(&args.package)
+        .with_context(|| format!("failed to inspect {}", args.package.display()))?;
+
+    if args.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report)
+                .with_context(|| "failed to serialize inspection report")?
+        );
+        return Ok(());
+    }
+
+    let w = 18;
+    match &report {
+        KavrionInspection::Kernel(info) => {
+            println!("{:w$}: kernel", "Kind");
+            println!("{:w$}: {}", "Package", info.package);
+            println!("{:w$}: {}", "Name", info.name);
+            println!("{:w$}: {}-{}", "Version", info.version, info.release);
+            println!("{:w$}: {}", "Description", info.description);
+            println!("{:w$}: {}", "Architecture", info.arch);
+            println!("{:w$}: {}", "License", info.license);
+            println!("{:w$}: {}", "Kernel Release", info.kernel_release);
+            println!("{:w$}: {}", "Kernel ABI", info.kernel_abi);
+            println!("{:w$}: {}", "Module ABI", info.module_abi);
+            println!("{:w$}: {}", "Pkgbase", info.pkgbase);
+            print_list("Provides", &info.provides, w);
+            print_list("Depends On", &info.depends, w);
+            print_list("Conflicts With", &info.conflicts, w);
+            print_list("Replaces", &info.replaces, w);
+            print_artifacts(&info.artifacts, w);
+        }
+        KavrionInspection::Module(info) => {
+            println!("{:w$}: module", "Kind");
+            println!("{:w$}: {}", "Package", info.package);
+            println!("{:w$}: {}", "Name", info.name);
+            println!("{:w$}: {}-{}", "Version", info.version, info.release);
+            println!("{:w$}: {}", "Description", info.description);
+            println!("{:w$}: {}", "Architecture", info.arch);
+            println!("{:w$}: {}", "License", info.license);
+            println!("{:w$}: {}", "Kernel", info.kernel);
+            println!("{:w$}: {}.{}", "Module ABI", info.abi_major, info.abi_minor);
+            print_list("Module Depends", &info.module_depends, w);
+            print_list("Parameters", &info.parameters, w);
+            print_list("Provides", &info.provides, w);
+            print_list("Depends On", &info.depends, w);
+            print_list("Conflicts With", &info.conflicts, w);
+            print_list("Replaces", &info.replaces, w);
+            print_artifacts(&info.artifacts, w);
+        }
+    }
+
+    Ok(())
+}
+
+fn print_artifacts(artifacts: &[xpkg_core::kavrion::KavrionArtifact], w: usize) {
+    println!("{:w$}: {}", "Artifacts", artifacts.len());
+    for artifact in artifacts {
+        println!("  {} ({})", artifact.path, format_size(artifact.size));
+    }
+}
+
+/// Sign a package when `--sign` was passed or `sign = true` is configured.
+fn sign_package_if_requested(
+    config: &XpkgConfig,
+    package: &std::path::Path,
+    explicit: bool,
+) -> Result<()> {
+    use xpkg_core::signing::{load_secret_key, sign_file};
+
+    if !explicit && !config.options.sign {
+        return Ok(());
+    }
+
+    let key_path = std::path::PathBuf::from(&config.options.sign_key);
+    if key_path.as_os_str().is_empty() {
+        anyhow::bail!("--sign requires a signing key; set sign_key in xpkg.conf");
+    }
+
+    let secret_key = load_secret_key(&key_path).with_context(|| "failed to load signing key")?;
+    let sig = sign_file(package, &secret_key, false).with_context(|| "failed to sign package")?;
+
+    println!(
+        "    Signature: {} ({} bytes, key {})",
+        sig.sig_path.display(),
+        sig.sig_size,
+        sig.key_id
+    );
 
     Ok(())
 }

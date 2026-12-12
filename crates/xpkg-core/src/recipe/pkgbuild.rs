@@ -301,7 +301,7 @@ fn pkg_vars(
         }
         vars.push((name.to_string(), val.to_string()));
     }
-    vars.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    vars.sort_by_key(|a| std::cmp::Reverse(a.0.len()));
     vars
 }
 
