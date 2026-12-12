@@ -541,6 +541,32 @@ fn xpm_resolves_dependency_closure_end_to_end() {
     let sync = h.xpm(&["sync"]);
     assert_success(&sync, "xpm sync");
 
+    // `xpm install` prints the plan summary but not per-package download
+    // lines. Resolve the plan first with `--print`: it lists
+    // `<name> <version>` in installation order, so the dependency must come
+    // before the requested package, and it must not touch the root.
+    let plan = h.xpm(&["install", "--print", "e2e-app"]);
+    assert_success(&plan, "xpm install --print");
+    let plan_out = stdout(&plan);
+    assert!(
+        plan_out.contains("Resolved 2 package(s)"),
+        "plan summary:\n{plan_out}"
+    );
+    assert!(
+        plan_out.contains("1 explicit, 1 as dependencies"),
+        "plan summary:\n{plan_out}"
+    );
+    let lib_pos = plan_out.find("e2e-lib 1.0-1").expect("lib plan line");
+    let app_pos = plan_out.find("e2e-app 1.0-1").expect("app plan line");
+    assert!(
+        lib_pos < app_pos,
+        "dependency must be resolved first:\n{plan_out}"
+    );
+    assert!(
+        !h.root.join("usr/bin/e2e-lib").exists(),
+        "--print must not install packages"
+    );
+
     let install = h.xpm(&["install", "e2e-app"]);
     assert_success(&install, "xpm install");
     let out = stdout(&install);
@@ -553,14 +579,6 @@ fn xpm_resolves_dependency_closure_end_to_end() {
         "plan summary:\n{out}"
     );
     assert!(out.contains("2 package(s) installed successfully"), "{out}");
-
-    // Dependencies are downloaded before the requested package.
-    let lib_pos = out.find("e2e-lib-1.0-1").expect("lib download line");
-    let app_pos = out.find("e2e-app-1.0-1").expect("app download line");
-    assert!(
-        lib_pos < app_pos,
-        "dependency must be installed first:\n{out}"
-    );
 
     assert!(h.root.join("usr/bin/e2e-lib").is_file());
     assert!(h.root.join("usr/bin/e2e-app").is_file());

@@ -32,6 +32,7 @@ ecosistema X, escrito enteramente en Rust.
 | Linting | Chequeos automáticos: dependencias, permisos, rutas, metadata, análisis ELF |
 | Herramientas de repositorio | Crea y mantiene bases ALPM para `xpm` |
 | Gestión de fuentes | Descarga HTTP con reintentos, verificación SHA-256/512, clonado Git, caché local |
+| Empaquetado Kavrion | Builders nativos de `kavrion-kernel` y módulos KMA `kavrion-module-<name>` |
 
 Metadata del proyecto: versión `0.1.0`, edición 2021, licencia
 GPL-3.0-or-later, org `equislinux`, repositorio `https://github.com/equislinux/xpkg`.

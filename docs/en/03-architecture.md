@@ -27,6 +27,33 @@ third-party dependencies: `clap` (CLI), `serde`/`serde_json`/`toml`,
 `sha2` (checksums), `flate2`/`tar`/`xz2`/`bzip2`/`zstd`/`zip` (archives),
 `sequoia-openpgp` (signing), `tempfile` (tests).
 
+### Repository tree
+
+```text
+xpkg/
+├── crates/
+│   ├── xpkg/               # Binary crate — CLI frontend
+│   │   └── src/
+│   │       ├── main.rs      # Entry point, dispatch
+│   │       └── cli.rs       # clap CLI definitions
+│   └── xpkg-core/           # Library crate — core logic
+│       └── src/
+│           ├── config.rs     # Configuration parser
+│           ├── error.rs      # Error types (thiserror)
+│           ├── recipe/       # XBUILD + PKGBUILD parsers
+│           ├── source/       # Download, checksum, extraction, cache
+│           ├── builder/      # Build pipeline + fakeroot
+│           ├── metadata/     # .PKGINFO, .BUILDINFO, .MTREE, .INSTALL
+│           ├── archive/      # .xp archive creation + ELF stripping
+│           ├── lint/         # Linting framework + rules
+│           ├── kavrion/      # Kavrion kernel + KMA module packaging
+│           ├── signing/      # OpenPGP signing (sequoia-openpgp)
+│           └── repo/         # Repository database management
+├── docs/                     # User documentation
+├── etc/                      # Example configuration
+└── ROADMAP.md                # Development roadmap
+```
+
 ## Modules in `xpkg-core`
 
 | Module | Responsibility | Key files |

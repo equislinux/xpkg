@@ -45,6 +45,9 @@ Configuration defaults work out of the box. To customise, copy
 | `xpkg srcinfo` | Generate `.SRCINFO`-style output from an XBUILD |
 | `xpkg repo-add <db> <pkg>` | Add a package to a repository database |
 | `xpkg repo-remove <db> <name>` | Remove a package from a repository database |
+| `xpkg kavrion kernel --artifacts <dir> --outdir <dir>` | Build a `kavrion-kernel` package from the kernel and initramfs artifacts |
+| `xpkg kavrion module --kmod <file> --meta <file> --outdir <dir>` | Build a `kavrion-module-<name>` package from a KMA module and its TOML metadata |
+| `xpkg kavrion inspect <pkg>` | Validate a Kavrion kernel or module package layout and relations |
 
 ### Global flags
 

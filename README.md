@@ -16,204 +16,53 @@
 
 ---
 
-## Overview
-
 `xpkg` reads build recipes (**XBUILD** or **PKGBUILD** files), fetches sources,
 compiles software in an isolated environment, and produces `.xp` packages ready
-for installation with `xpm`. Think of it as the `makepkg` + `repo-add` +
-`namcap` equivalent for the X ecosystem — written entirely in Rust.
-
-### Highlights
-
-| Feature | Description |
-|---------|-------------|
-| **Pure Rust** | Zero C dependencies — consistent with the xpm ecosystem |
-| **XBUILD format** | Declarative TOML-based recipes as a modern alternative to PKGBUILD |
-| **PKGBUILD compat** | Seamlessly build from Arch Linux PKGBUILD files |
-| **Fakeroot builds** | Isolated packaging without real root privileges (unshare / fakeroot / tar-rewrite) |
-| **Package signing** | OpenPGP detached signatures via sequoia-openpgp (pure Rust) |
-| **Linting** | Automated quality checks: dependencies, permissions, paths, metadata, ELF analysis |
-| **Repository tools** | Create and manage ALPM-compatible package databases for `xpm` |
-| **Source management** | HTTP download with retries, SHA-256/512 verification, Git clone, local cache |
-| **Kavrion packaging** | Native `kavrion-kernel` and KMA `kavrion-module-<name>` package builders |
-
-## Quick Start
-
-```bash
-# 1. Install xpkg
-git clone https://github.com/equislinux/xpkg.git
-cd xpkg
-cargo build --release
-sudo install -Dm755 target/release/xpkg /usr/local/bin/xpkg
-
-# 2. Create a new package recipe
-xpkg new hello
-cd hello
-# Edit the XBUILD file with your package details
-
-# 3. Build the package
-xpkg build
-
-# 4. Inspect the result
-xpkg info hello-1.0.0-1-x86_64.xp
-xpkg info hello-1.0.0-1-x86_64.xp --files
-
-# 5. Lint for quality issues
-xpkg lint hello-1.0.0-1-x86_64.xp
-
-# 6. Install with xpm
-sudo xpm install hello-1.0.0-1-x86_64.xp
-```
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `xpkg build` | Build a `.xp` package from an XBUILD or PKGBUILD recipe |
-| `xpkg lint <pkg>` | Run quality checks on a built package |
-| `xpkg info <pkg>` | Display package metadata (supports `--files` and `--json`) |
-| `xpkg verify <pkg>` | Verify package integrity and OpenPGP signature |
-| `xpkg new <name>` | Generate a new XBUILD template |
-| `xpkg srcinfo` | Generate .SRCINFO-style output from an XBUILD |
-| `xpkg repo-add <db> <pkg>` | Add a package to a repository database |
-| `xpkg repo-remove <db> <name>` | Remove a package from a repository database |
-| `xpkg kavrion kernel` | Build a `kavrion-kernel` package from kernel artifacts |
-| `xpkg kavrion module` | Build a `kavrion-module-<name>` package from a `.kmod` and TOML |
-| `xpkg kavrion inspect` | Validate and inspect a Kavrion kernel or module package |
-
-### Global Flags
-
-| Flag | Description |
-|------|-------------|
-| `-c, --config <PATH>` | Custom configuration file |
-| `-v, --verbose` | Increase verbosity (`-v`, `-vv`, `-vvv`) |
-| `--no-confirm` | Skip confirmation prompts |
-| `--no-color` | Disable colored output |
-
-See the [CLI Reference](docs/CLI.md) for full details on every command and flag.
-
-## XBUILD Format
-
-XBUILD is a TOML-based build recipe — structured, type-safe, and easy to parse:
-
-```toml
-[package]
-name = "hello"
-version = "2.12"
-release = 1
-description = "GNU Hello — the friendly greeter"
-url = "https://www.gnu.org/software/hello/"
-license = ["GPL-3.0-or-later"]
-arch = ["x86_64"]
-
-[dependencies]
-depends = ["glibc"]
-makedepends = ["gcc", "make"]
-
-[source]
-urls = ["https://ftp.gnu.org/gnu/hello/hello-2.12.tar.gz"]
-sha256sums = ["cf04af86dc085268c5f4470fbae49b18afbc221b78096aab842d934a76bad0ab"]
-
-[build]
-build = """
-cd hello-2.12
-./configure --prefix=/usr
-make
-"""
-
-package = """
-cd hello-2.12
-make DESTDIR=$PKGDIR install
-"""
-```
-
-See the full [XBUILD Specification](docs/XBUILD.md).
-
-## Configuration
-
-Configuration file: `~/.config/xpkg/xpkg.conf` (TOML). See
-[`etc/xpkg.conf.example`](etc/xpkg.conf.example) for all options.
-
-```toml
-[options]
-builddir = "/tmp/xpkg-build"
-outdir = "."
-strip_binaries = true
-compress = "zstd"       # zstd | gzip | xz
-compress_level = 19
-
-[environment]
-makeflags = "-j$(nproc)"
-cflags = "-march=x86-64 -O2 -pipe"
-cxxflags = "-march=x86-64 -O2 -pipe"
-```
+for installation with `xpm`.
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [Installation Guide](docs/INSTALLATION.md) | Build from source, requirements, setup |
-| [Packaging Guide](docs/PACKAGING-GUIDE.md) | Step-by-step tutorial to create your first package |
-| [CLI Reference](docs/CLI.md) | Complete command and flag reference |
-| [Kavrion Packaging](docs/kavrion.md) | Kernel/module layouts, metadata schema and examples |
-| [XBUILD Specification](docs/XBUILD.md) | The TOML recipe format in detail |
-| [Source Management](docs/SOURCES.md) | Download, verify, extract, and cache sources |
-| [Package Signing](docs/SIGNING.md) | Key generation, signing, and verification |
-| [Repository Management](docs/REPOSITORY.md) | Create and host package repositories |
-| [Linting Rules](docs/LINTING.md) | All lint checks and their severity levels |
+Start with the [documentation index](docs/README.md). The short path is the
+[Installation Guide](docs/INSTALLATION.md), then the
+[Packaging Guide](docs/PACKAGING-GUIDE.md).
 
-## Project Structure
+| Document | Contents |
+|---|---|
+| [Installation Guide](docs/INSTALLATION.md) | Build from source, requirements, install and setup. |
+| [Packaging Guide](docs/PACKAGING-GUIDE.md) | Step-by-step tutorial to create your first package. |
+| [CLI Reference](docs/CLI.md) | Complete command and flag reference. |
+| [XBUILD Specification](docs/XBUILD.md) | The TOML recipe format in detail. |
+| [Source Management](docs/SOURCES.md) | Download, verify, extract and cache sources. |
+| [Package Signing](docs/SIGNING.md) | Key generation, signing and verification. |
+| [Repository Management](docs/REPOSITORY.md) | Create and host package repositories. |
+| [Linting Rules](docs/LINTING.md) | All lint checks and their severity levels. |
+| [Kavrion Packaging](docs/kavrion.md) | Kernel and module layouts, metadata schema and examples. |
+| [Generations](docs/GENERATIONS.md) | Version retention, provenance and generation alignment. |
+| [Benchmarks](docs/BENCHMARKS.md) | xpkg vs makepkg methodology and recorded results. |
+| [Real Example](docs/realexample.md) | End-to-end xfetch packaging run. |
+| [Overview and status](docs/en/01-overview-and-status.md) / [Resumen y estado](docs/es/01-overview-and-status.md) | What xpkg is, capabilities and current status. |
+| [Usage](docs/en/02-usage.md) / [Uso](docs/es/02-usage.md) | Installation, commands and workflows. |
+| [Architecture](docs/en/03-architecture.md) / [Arquitectura](docs/es/03-architecture.md) | Repository tree, modules, pipeline and formats. |
+| [Future integration](docs/en/04-future-integration.md) / [Integración futura](docs/es/04-future-integration.md) | End-to-end paths and open items. |
 
-```text
-xpkg/
-├── crates/
-│   ├── xpkg/               # Binary crate — CLI frontend
-│   │   └── src/
-│   │       ├── main.rs      # Entry point, dispatch
-│   │       └── cli.rs       # clap CLI definitions
-│   └── xpkg-core/           # Library crate — core logic
-│       └── src/
-│           ├── config.rs     # Configuration parser
-│           ├── error.rs      # Error types (thiserror)
-│           ├── recipe/       # XBUILD + PKGBUILD parsers
-│           ├── source/       # Download, checksum, extraction, cache
-│           ├── builder/      # Build pipeline + fakeroot
-│           ├── metadata/     # .PKGINFO, .BUILDINFO, .MTREE, .INSTALL
-│           ├── archive/      # .xp archive creation + ELF stripping
-│           ├── lint/         # Linting framework + rules
-│           ├── kavrion/      # Kavrion kernel + KMA module packaging
-│           ├── signing/      # OpenPGP signing (sequoia-openpgp)
-│           └── repo/         # Repository database management
-├── docs/                     # User documentation
-├── etc/                      # Example configuration
-└── ROADMAP.md                # Development roadmap
-```
+Project documents: [Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md),
+[Contributing](CONTRIBUTING.md), [Security policy](SECURITY.md),
+[Support](SUPPORT.md), [Code of conduct](CODE_OF_CONDUCT.md),
+[Wiki](https://github.com/equislinux/wiki).
 
-## Relationship with xpm
+## Status
 
-| Tool | Role | Analogy |
-|------|------|---------|
-| **xpm** | Package manager — install, remove, upgrade, resolve deps | `pacman` |
-| **xpkg** | Package builder — compile, package, lint, manage repos | `makepkg` + `repo-add` + `namcap` |
+Current version: `0.1.0`. Development status and milestones: [ROADMAP.md](ROADMAP.md).
 
-`xpkg` produces `.xp` packages that `xpm` installs. They share the same
-package format and metadata structures but are independent binaries.
+## Testing
 
-## Roadmap
-
-See [ROADMAP.md](ROADMAP.md) for the full development plan.
-
-| Version | Milestone |
-|---------|-----------|
-| `v0.1.0` | CLI with configuration |
-| `v0.3.0` | Recipe parsing and source management |
-| `v0.5.0` | Build engine, metadata, and archives |
-| `v0.7.0` | Package linting |
-| `v0.9.0` | Repository tooling, signing, and integration |
-| `v1.0.0` | Benchmarked, tested, production-ready |
+Run the workspace suite offline with `scripts/repo-cargo.sh xpkg test --offline`
+from the kernel workspace. The `xpkg`↔`xpm` lifecycle tests skip themselves when
+no `xpm` binary is available (`XPM_BIN` or a sibling checkout). The resolver E2E
+asserts dependency order through `xpm install --print` because `xpm install`
+prints the plan summary but not per-package download lines, and then verifies
+the installed files and local database.
 
 ## License
 
 GPL-3.0-or-later — see [LICENSE](LICENSE).
-
-- Documentation: https://github.com/equislinux/wiki

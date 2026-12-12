@@ -21,3 +21,8 @@ All notable changes to this project are documented in this file.
 
 - Applied the current `clippy::unnecessary_sort_by` suggestion in PKGBUILD
   variable expansion (no behavior change).
+- `e2e_xpm_lifecycle`: `xpm_resolves_dependency_closure_end_to_end` no longer
+  expects per-package download lines from `xpm install` (xpm only prints the
+  plan summary). The test now checks dependency order with
+  `xpm install --print` before installing and keeps the final install/DB
+  assertions.

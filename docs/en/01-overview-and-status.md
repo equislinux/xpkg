@@ -32,6 +32,7 @@ ecosystem, written entirely in Rust.
 | Linting | Automated quality checks: dependencies, permissions, paths, metadata, ELF analysis |
 | Repository tools | Create and manage ALPM-compatible package databases for `xpm` |
 | Source management | HTTP download with retries, SHA-256/512 verification, Git clone, local cache |
+| Kavrion packaging | Native `kavrion-kernel` and KMA `kavrion-module-<name>` package builders |
 
 Project metadata: version `0.1.0`, edition 2021, license
 GPL-3.0-or-later, org `equislinux`, repository `https://github.com/equislinux/xpkg`.
